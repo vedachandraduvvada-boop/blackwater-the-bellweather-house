@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050505" />
+  <title>BLACKWATER — The Bellweather House</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-container" aria-hidden="true"></div>
+
+  <!-- Full-screen atmosphere layers -->
+  <canvas id="grain" aria-hidden="true"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="damage-overlay" aria-hidden="true"></div>
+  <div id="fade" aria-hidden="true"></div>
+
+  <!-- Loading -->
+  <div id="loading" class="screen">
+    <div class="loading-mark">B</div>
+    <p>The bayou is quiet.</p>
+  </div>
+
+  <!-- Title -->
+  <div id="title-screen" class="screen hidden">
+    <div class="title-rain" aria-hidden="true"></div>
+    <div class="title-fog" aria-hidden="true"></div>
+    <div class="title-content">
+      <p class="eyebrow">A survival horror story</p>
+      <h1 class="game-title" data-text="BLACKWATER">BLACKWATER</h1>
+      <div class="title-rule"></div>
+      <p class="subtitle">The Bellweather House</p>
+      <nav class="main-menu" aria-label="Main menu">
+        <button id="begin-btn" class="menu-btn">Begin</button>
+        <button id="controls-btn" class="menu-btn">Controls</button>
+        <button id="title-settings-btn" class="menu-btn">Settings</button>
+      </nav>
+      <p class="title-tagline">Some doors should stay chained.</p>
+    </div>
+    <div class="title-footer">
+      <span>Headphones recommended.</span>
+      <span>Contains flashing light, sudden sounds, and psychological horror.</span>
+    </div>
+    <div id="title-controls" class="title-controls hidden">
+      <h2>Controls</h2>
+      <div class="controls-grid">
+        <span><b>W A S D</b> Move</span>
+        <span><b>Mouse</b> Look</span>
+        <span><b>Shift</b> Sprint</span>
+        <span><b>C / Ctrl</b> Crouch</span>
+        <span><b>E</b> Interact</span>
+        <span><b>F</b> Flashlight</span>
+        <span><b>Tab / I</b> Inventory</span>
+        <span><b>R</b> Reload</span>
+        <span><b>H</b> First aid</span>
+        <span><b>Left Mouse</b> Fire</span>
+        <span><b>Right Mouse</b> Aim</span>
+        <span><b>Esc</b> Pause</span>
+      </div>
+      <button id="title-controls-close" class="menu-btn small">Back</button>
+    </div>
+    <div id="title-settings" class="title-controls hidden">
+      <h2>Settings</h2>
+      <div class="settings-list" data-settings-scope="title"></div>
+      <button id="title-settings-close" class="menu-btn small">Back</button>
+    </div>
+  </div>
+
+  <!-- Intro -->
+  <div id="intro-screen" class="screen hidden">
+    <div class="intro-inner">
+      <p class="intro-line delay-1">Three days ago, my sister Mara went to photograph the Bellweather house.</p>
+      <p class="intro-line delay-2">She never came home.</p>
+      <p class="intro-line delay-3">Tonight, I found the front door open.</p>
+      <button id="enter-btn" class="menu-btn intro-btn">Step inside</button>
+      <button id="skip-intro-btn" class="text-btn">Skip</button>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="objective" class="objective">
+      <span class="ui-label">Objective</span>
+      <p id="objective-text">Find a way into the study.</p>
+    </div>
+
+    <div id="status" class="status">
+      <div class="status-row">
+        <span class="ui-label">Condition</span>
+        <div class="meter"><div id="health-fill"></div></div>
+      </div>
+      <div class="status-row battery-row">
+        <span class="ui-label">Flashlight</span>
+        <div class="meter small"><div id="battery-fill"></div></div>
+      </div>
+    </div>
+
+    <div id="crosshair" aria-hidden="true"></div>
+    <div id="prompt" class="hidden"><span id="prompt-key">E</span><span id="prompt-text"></span></div>
+    <div id="toast" class="hidden"></div>
+    <div id="inventory-hint"><span class="keycap">TAB</span> Inventory</div>
+    <div id="weapon-hud" class="hidden"><span id="ammo-loaded">6</span><span class="ammo-divider">/</span><span id="ammo-reserve">0</span></div>
+  </div>
+
+  <!-- Inventory -->
+  <div id="inventory-modal" class="modal hidden">
+    <div class="modal-panel inventory-panel">
+      <div class="panel-head">
+        <div>
+          <span class="ui-label">Possessions</span>
+          <h2>Inventory</h2>
+        </div>
+        <button id="inventory-close" class="icon-btn" aria-label="Close inventory">✕</button>
+      </div>
+      <div class="inventory-body">
+        <div id="inventory-grid" class="inventory-grid"></div>
+        <div id="inventory-detail" class="inventory-detail">
+          <p class="inventory-empty">Select an item.</p>
+        </div>
+      </div>
+      <p class="panel-foot">Tab or Esc to close. H uses first aid.</p>
+    </div>
+  </div>
+
+  <!-- Notes -->
+  <div id="note-modal" class="modal hidden">
+    <div class="note-paper">
+      <p class="note-kicker">Found document</p>
+      <h2 id="note-title">Note</h2>
+      <div id="note-body" class="note-body"></div>
+      <p id="note-signature" class="note-signature"></p>
+      <button id="note-close" class="paper-btn">Put it down</button>
+    </div>
+  </div>
+
+  <!-- Clock puzzle -->
+  <div id="clock-modal" class="modal hidden">
+    <div class="modal-panel clock-panel">
+      <div class="panel-head">
+        <div>
+          <span class="ui-label">The grandfather clock</span>
+          <h2>Set the hands</h2>
+        </div>
+        <button id="clock-close" class="icon-btn" aria-label="Leave the clock">✕</button>
+      </div>
+      <div class="clock-body">
+        <div class="clock-display">
+          <svg id="clock-face" viewBox="0 0 300 300" aria-hidden="true">
+            <circle cx="150" cy="150" r="144" fill="#17130f" stroke="#5c4a31" stroke-width="5"/>
+            <circle cx="150" cy="150" r="132" fill="none" stroke="#3d3123" stroke-width="1"/>
+            <g id="clock-ticks"></g>
+            <g id="clock-numerals"></g>
+            <line id="clock-hour-hand" x1="150" y1="150" x2="150" y2="82" stroke="#cbbd9d" stroke-width="7" stroke-linecap="round"/>
+            <line id="clock-minute-hand" x1="150" y1="150" x2="150" y2="46" stroke="#cbbd9d" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="150" cy="150" r="9" fill="#9d845c"/>
+          </svg>
+        </div>
+        <div class="clock-controls">
+          <p class="clock-hint">The hands are stiff with rust.</p>
+          <div class="dial-control">
+            <span>Hour</span>
+            <div class="dial-buttons">
+              <button id="hour-minus" class="dial-btn" aria-label="Decrease hour">−</button>
+              <strong id="hour-value">12</strong>
+              <button id="hour-plus" class="dial-btn" aria-label="Increase hour">+</button>
+            </div>
+          </div>
+          <div class="dial-control">
+            <span>Minute</span>
+            <div class="dial-buttons">
+              <button id="minute-minus" class="dial-btn" aria-label="Decrease minutes">−</button>
+              <strong id="minute-value">00</strong>
+              <button id="minute-plus" class="dial-btn" aria-label="Increase minutes">+</button>
+            </div>
+          </div>
+          <button id="clock-solve" class="menu-btn">Turn the hands</button>
+          <p id="clock-message" class="clock-message"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause-menu" class="modal hidden">
+    <div class="modal-panel pause-panel">
+      <span class="ui-label">Paused</span>
+      <h2>The house waits.</h2>
+      <div class="pause-actions">
+        <button id="resume-btn" class="menu-btn">Resume</button>
+        <button id="pause-controls-btn" class="menu-btn">Controls</button>
+        <button id="pause-settings-btn" class="menu-btn">Settings</button>
+        <button id="quit-btn" class="menu-btn danger">Abandon</button>
+      </div>
+      <div id="pause-controls" class="pause-sub hidden">
+        <div class="controls-grid compact">
+          <span><b>W A S D</b> Move</span>
+          <span><b>Mouse</b> Look</span>
+          <span><b>Shift</b> Sprint</span>
+          <span><b>C / Ctrl</b> Crouch</span>
+          <span><b>E</b> Interact</span>
+          <span><b>F</b> Flashlight</span>
+          <span><b>Tab / I</b> Inventory</span>
+          <span><b>R</b> Reload</span>
+          <span><b>H</b> First aid</span>
+          <span><b>Left Mouse</b> Fire</span>
+          <span><b>Right Mouse</b> Aim</span>
+          <span><b>Esc</b> Pause</span>
+        </div>
+      </div>
+      <div id="pause-settings" class="pause-sub hidden">
+        <div class="settings-list" data-settings-scope="pause"></div>
+      </div>
+      <p class="pause-tip">Listen. Move slowly. It knows the house better than you.</p>
+    </div>
+  </div>
+
+  <!-- Death -->
+  <div id="death-screen" class="screen hidden">
+    <div class="death-content">
+      <p class="eyebrow">The house keeps what it takes</p>
+      <h1>YOU DIED</h1>
+      <p id="death-message" class="death-message">It found you in the dark.</p>
+      <button id="retry-btn" class="menu-btn">Wake up</button>
+      <button id="death-quit-btn" class="text-btn">Abandon</button>
+    </div>
+  </div>
+
+  <!-- Ending -->
+  <div id="ending-screen" class="screen hidden">
+    <div class="ending-content">
+      <div id="ending-crawl" class="ending-crawl"></div>
+      <div id="ending-stats" class="ending-stats hidden">
+        <p class="eyebrow">BLACKWATER</p>
+        <h1>The bayou remembers.</h1>
+        <div id="stats-grid" class="stats-grid"></div>
+        <button id="ending-restart" class="menu-btn">Return to the house</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unsupported -->
+  <div id="unsupported" class="screen hidden">
+    <div class="death-content">
+      <h1>WebGL required</h1>
+      <p class="death-message">This house needs a browser with WebGL enabled.</p>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/world-props.js"></script>
+  <script src="js/world-props2.js"></script>
+  <script src="js/world-basement.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/enemy.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
